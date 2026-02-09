@@ -1,0 +1,41 @@
+# Pipeline configuration for Hybrid Source Switching
+# Defines the source chain and execution parameters
+
+pipeline:
+  name: "hybrid-source-switching-pipeline"
+  parallelism: 4
+
+# Checkpointing configuration
+checkpointing:
+  enabled: true
+  interval_ms: 30000
+  mode: "EXACTLY_ONCE"
+  min_pause_ms: 5000
+  timeout_ms: 60000
+
+# Source chain definition (executed sequentially)
+# Each source except the last must be bounded
+sources:
+  # Source 0: Bounded file source for historical backfill
+  - type: "file"
+    name: "historical-backfill"
+    boundedness: "BOUNDED"
+    config:
+      path: "/data/historical"
+      format: "csv"
+      monitor_continuously: false
+
+  # Source 1: Unbounded Kafka source for real-time streaming
+  - type: "kafka"
+    name: "realtime-stream"
+    boundedness: "CONTINUOUS_UNBOUNDED"
+    config:
+      bootstrap_servers: "localhost:9092"
+      topic: "events"
+      group_id: "hybrid-source-consumer"
+      start_offset: "from_previous"  # Derive from previous source's end position
+
+# Sink configuration
+sink:
+  type: "print"
+  config: {}

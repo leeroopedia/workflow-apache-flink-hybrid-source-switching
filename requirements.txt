@@ -1,0 +1,3 @@
+apache-flink>=1.18.0
+apache-flink-libraries>=1.18.0
+pyyaml>=6.0
